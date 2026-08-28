@@ -1,0 +1,32 @@
+{
+    "build": {
+        "beforeBundleCommand": "cargo build --release --manifest-path src-tauri/Cargo.toml --bin better-dns-jumper-helper"
+    },
+    "bundle": {
+        "createUpdaterArtifacts": false,
+        "linux": {
+            "deb": {
+                "depends": [
+                    "libwebkit2gtk-4.1-0",
+                    "libgtk-3-0",
+                    "polkitd | policykit-1"
+                ],
+                "files": {
+                    "/usr/bin/better-dns-jumper-helper": "target/release/better-dns-jumper-helper",
+                    "/usr/share/polkit-1/actions/ir.betterdnsjumper.helper.policy": "../packaging/linux/ir.betterdnsjumper.helper.policy"
+                }
+            },
+            "rpm": {
+                "depends": [
+                    "webkit2gtk4.1",
+                    "gtk3",
+                    "polkit"
+                ],
+                "files": {
+                    "/usr/bin/better-dns-jumper-helper": "target/release/better-dns-jumper-helper",
+                    "/usr/share/polkit-1/actions/ir.betterdnsjumper.helper.policy": "../packaging/linux/ir.betterdnsjumper.helper.policy"
+                }
+            }
+        }
+    }
+}

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{AppError, AppResult};
 use crate::utils::create_wmi_connection;
 
-use super::dns_settings::Family;
+use crate::platform::types::Family;
 
 /// Applies (or clears, with an empty list) the IPv4 name servers on one interface.
 ///

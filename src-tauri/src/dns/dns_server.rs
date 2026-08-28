@@ -92,9 +92,18 @@ impl DnsServer {
             format!("Failed to create DNS resolver: {}", e)
         })?;
 
-        let socket_v4 = self.create_udp_socket().await?;
+        // Obtaining the listening sockets is the one part of starting the proxy that is
+        // platform-specific: Windows binds them directly, while on Linux port 53 is
+        // privileged and the unprivileged GUI receives them from the helper. That can
+        // block for as long as it takes the user to answer an authentication prompt, so
+        // it must not run on the async runtime.
+        let sockets = tokio::task::spawn_blocking(crate::platform::bind_proxy_sockets)
+            .await
+            .map_err(|e| format!("The socket setup task did not complete: {}", e))?
+            .map_err(|e| e.to_string())?;
 
-        debug!("created socket: {:?}", socket_v4);
+        let ipv6_ready = sockets.ipv6_ready();
+        debug!("bound proxy sockets (IPv6 ready: {})", ipv6_ready);
 
         let dns_resolver = DnsResolver::new(
             resolver,
@@ -107,52 +116,34 @@ impl DnsServer {
 
         debug!("created server");
 
-        server.register_socket(socket_v4);
+        server.register_socket(to_tokio_udp(sockets.udp_v4)?);
 
         // A DNS response larger than the UDP payload limit comes back truncated (TC=1),
         // and the client is then required to retry the same query over TCP. With no TCP
         // listener that retry hits a closed port and the lookup fails outright — which
         // is how large TXT/DNSKEY answers and some CDN responses were breaking.
-        match TcpListener::bind((crate::win::PROXY_V4, 53)).await {
-            Ok(listener) => server.register_listener(listener, TCP_CLIENT_TIMEOUT),
-            Err(e) => warn!(
-                "Could not bind TCP 127.0.0.2:53 — truncated responses will fail to retry: {}",
-                e
-            ),
+        match sockets.tcp_v4.map(to_tokio_tcp).transpose()? {
+            Some(listener) => server.register_listener(listener, TCP_CLIENT_TIMEOUT),
+            None => {
+                warn!("No TCP listener on 127.0.0.2:53 — truncated responses will fail to retry")
+            }
         }
 
-        // Best-effort: without this, IPv6 DNS can never be safely redirected to the
-        // proxy, which is the root of the IPv6 DNS leak (see WMI_MIGRATION_PLAN.md).
-        // Both the UDP and TCP sockets must come up, for the same truncation reason as
-        // above; if either fails we leave IPv6 DNS pointing at the real resolver.
-        let ipv6_ready = match UdpSocket::bind((crate::win::PROXY_V6, 53)).await {
-            Ok(socket_v6) => {
-                server.register_socket(socket_v6);
-                match TcpListener::bind((crate::win::PROXY_V6, 53)).await {
-                    Ok(listener) => {
-                        server.register_listener(listener, TCP_CLIENT_TIMEOUT);
-                        true
-                    }
-                    Err(e) => {
-                        warn!(
-                            "Bound UDP [::1]:53 but not TCP — not redirecting IPv6 DNS: {}",
-                            e
-                        );
-                        false
-                    }
-                }
+        // Best-effort: without both IPv6 sockets, IPv6 DNS can never be safely redirected
+        // to the proxy, which is the root of the IPv6 DNS leak. `ipv6_ready` above is
+        // already false in that case, so the caller leaves IPv6 DNS pointing at the real
+        // resolver rather than at a port nothing is listening on. Missing sockets are
+        // expected, not a fault, on a machine with IPv6 disabled.
+        if ipv6_ready {
+            if let Some(socket) = sockets.udp_v6.map(to_tokio_udp).transpose()? {
+                server.register_socket(socket);
             }
-            Err(e) => {
-                // Expected, not a fault, on a machine with IPv6 disabled. Logged at info
-                // so it stays visible for diagnosis without crying wolf on every
-                // activation.
-                info!(
-                    "Could not bind [::1]:53, so IPv6 DNS will not be redirected (normal if IPv6 is disabled): {}",
-                    e
-                );
-                false
+            if let Some(listener) = sockets.tcp_v6.map(to_tokio_tcp).transpose()? {
+                server.register_listener(listener, TCP_CLIENT_TIMEOUT);
             }
-        };
+        } else {
+            info!("Not redirecting IPv6 DNS: the proxy has no listener on [::1]:53");
+        }
 
         let server = Arc::new(Mutex::new(server));
         self.server = Some(server.clone());
@@ -364,17 +355,28 @@ impl DnsServer {
         Ok(ip.to_string())
     }
 
-    pub async fn create_udp_socket(&self) -> Result<UdpSocket, String> {
-        let socket = UdpSocket::bind((crate::win::PROXY_V4, 53))
-            .await
-            .map_err(|e| format!("Failed to create UDP socket: {}", e))?;
-
-        Ok(socket)
-    }
-
     pub async fn is_running(&self) -> bool {
         self.server.is_some()
     }
+}
+
+/// Hands a socket the platform layer bound over to tokio.
+///
+/// The sockets arrive as `std` types because that is what both binding paths produce —
+/// and on Linux they are reconstructed from raw descriptors passed by the helper, which
+/// only `std` can do. tokio requires them to be non-blocking before it takes ownership.
+fn to_tokio_udp(socket: std::net::UdpSocket) -> Result<UdpSocket, String> {
+    socket
+        .set_nonblocking(true)
+        .map_err(|e| format!("Could not prepare the UDP socket: {}", e))?;
+    UdpSocket::from_std(socket).map_err(|e| format!("Could not adopt the UDP socket: {}", e))
+}
+
+fn to_tokio_tcp(listener: std::net::TcpListener) -> Result<TcpListener, String> {
+    listener
+        .set_nonblocking(true)
+        .map_err(|e| format!("Could not prepare the TCP listener: {}", e))?;
+    TcpListener::from_std(listener).map_err(|e| format!("Could not adopt the TCP listener: {}", e))
 }
 
 pub struct DnsResolver {

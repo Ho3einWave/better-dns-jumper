@@ -1,9 +1,12 @@
 [package]
 name = "better-dns-jumper"
 version = "0.5.1"
-description = "A Tauri App"
-authors = ["you"]
+description = "Switch DNS servers and route queries through encrypted DNS"
+authors = ["Ho3einWave"]
 edition = "2021"
+# Declaring the helper as a second `[[bin]]` makes the package ambiguous, and both Cargo
+# and the Tauri bundler then refuse to guess which one is the application.
+default-run = "better-dns-jumper"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -13,6 +16,17 @@ edition = "2021"
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "better_dns_jumper_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+# The privileged helper for the Linux build. Linux has no equivalent of Windows'
+# `requireAdministrator` manifest, and running a WebKit GUI as root is not an acceptable
+# substitute, so the operations that need root live in a separate small binary the GUI
+# starts through pkexec. See `src/helper.rs`.
+#
+# It compiles to a stub that refuses to run on other platforms rather than being excluded
+# by target, because Cargo cannot make a `[[bin]]` conditional.
+[[bin]]
+name = "better-dns-jumper-helper"
+path = "src/helper.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -25,7 +39,6 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-wmi = "0.17.3"
 tokio = { version = "1", features = ["full"] }
 async-trait = "0.1"
 clap = { version = "4", features = ["derive"] }
@@ -58,10 +71,13 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 
-# The app is Windows-only (WMI + IP Helper). Gating this on the target keeps the
-# crate out of the dependency graph entirely on other platforms — `windows` pulls in
-# `windows-future`, which does not build off-target.
+# Gating these on the target keeps them out of the dependency graph entirely on other
+# platforms: `windows` pulls in `windows-future`, which does not build off-target, and
+# `wmi` is Windows-only outright.
 [target.'cfg(windows)'.dependencies]
+# WMI is reached only from the legacy DNS path, on Windows builds too old for
+# `SetInterfaceDnsSettings`.
+wmi = "0.17.3"
 windows = { version = "0.62", features = [
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Foundation",
@@ -71,3 +87,13 @@ windows = { version = "0.62", features = [
     "Win32_System_LibraryLoader",
     "Win32_System_Registry",
 ] }
+
+# The Linux backend talks to the kernel directly rather than through a wrapper crate:
+# `getifaddrs`, netlink, `SIOCSIFFLAGS`, and the `SCM_RIGHTS` file-descriptor passing
+# that lets the unprivileged GUI use sockets the helper bound on port 53. `libc` is the
+# only dependency any of that needs.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

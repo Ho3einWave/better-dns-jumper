@@ -76,8 +76,8 @@ const NetworkInterfaces = () => {
             }
 
             // Then sort by type priority
-            const typeA = getInterfaceType(a.description ?? "");
-            const typeB = getInterfaceType(b.description ?? "");
+            const typeA = getInterfaceType(a.description ?? "", a.if_type);
+            const typeB = getInterfaceType(b.description ?? "", b.if_type);
             const priorityA = getTypePriority(typeA);
             const priorityB = getTypePriority(typeB);
             return priorityA - priorityB;
@@ -114,6 +114,7 @@ const NetworkInterfaces = () => {
                                         <span className="text-xl">
                                             {getInterfaceIcon(
                                                 iface.description ?? "",
+                                                iface.if_type,
                                             )}
                                         </span>
                                         <span>{iface.name}</span>

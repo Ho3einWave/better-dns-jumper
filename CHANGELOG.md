@@ -2,6 +2,72 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Added
+
+- **Linux support.** The app now runs on Linux as well as Windows, with the same
+  features: interface enumeration and selection, plain DNS, the DoH/DoT/DoQ/DoH3
+  proxy, DNS rules, query logging, and IPv6 leak protection.
+
+  The OS-specific code moved behind one API in `src-tauri/src/platform/`, so the
+  Windows backend and the new Linux one share the logic that was hardest to get
+  right — verifying that a DNS restore actually took effect, and sweeping every
+  interface for a stale proxy pointer on startup and exit.
+
+  - **Interfaces** come from `/sys/class/net`, `getifaddrs`, and `/proc/net/route`.
+    The kernel's `ARPHRD_*` types are mapped onto the same IANA `ifType` numbers
+    Windows reports, so tunnels and loopback are excluded from auto-selection the
+    same way. Auto-detect uses a UDP `connect()` source-address probe, the portable
+    equivalent of `GetBestInterfaceEx`, and validates the result before trusting it.
+  - **DNS** goes through whichever resolver actually manages the machine, detected
+    at startup: systemd-resolved, NetworkManager, `resolvconf`, or `/etc/resolv.conf`
+    directly. Detection reads `/etc/resolv.conf` rather than checking which services
+    are running — a very common desktop setup runs systemd-resolved while
+    NetworkManager writes the real servers straight into the file, where configuring
+    resolved would appear to succeed and change nothing.
+  - **Privileged operations** run in a small helper started through `pkexec`, so the
+    GUI itself never runs as root. It configures DNS, brings links up and down, and
+    binds the proxy's port 53 sockets — passing the descriptors back over
+    `SCM_RIGHTS` so the proxy keeps running unprivileged on sockets it could not have
+    opened itself. The helper exits when the app does. Running the app with `sudo`
+    skips it and does the same work in-process.
+  - **Network change events** come from a netlink route socket, matching the
+    `NotifyIpInterfaceChange` subscription on Windows.
+  - Changes made through systemd-resolved and NetworkManager are runtime-only and
+    revert on reconnect. Nothing is written to saved network profiles, so an
+    uninstalled or crashed app can never leave a machine pointed at a resolver that
+    no longer exists.
+
+- **A platform capability notice.** On the two Linux arrangements where DNS is
+  system-wide rather than per-interface, the app says so in a banner instead of
+  letting the interface picker imply a limit that does not exist.
+
+- **`scripts/wincheck.sh`**, which typechecks the Windows backend against
+  `x86_64-pc-windows-msvc` from a Linux machine. A whole-crate cross-check cannot
+  run there — `aws-lc-sys` compiles C with the host toolchain and fails first.
+
+### Changed
+
+- CI builds on Windows and Linux on every push, and the release workflow publishes
+  `.deb` and `.rpm` alongside the Windows installers. It now also checks, after
+  publishing, that the Linux packages are actually present and that the updater
+  manifest still describes Windows — 0.5.0 shipped a release with no assets at all
+  and a green workflow, so "the build passed" is not evidence on its own.
+- Interface icons are chosen from the reported interface type first and the
+  description only as a fallback. Matching on description alone worked on Windows,
+  where adapters are named things like "Wi-Fi", but not on Linux, where they are
+  named `wlp1s0`.
+
+### Notes
+
+- There is no in-app updater on Linux. Tauri's updater supports only the AppImage
+  format there, and the AppImage cannot currently be built — `appimagetool` wants an
+  icon at the AppDir root named after the desktop file's `Icon=` entry, which Tauri
+  derives from the binary name while naming the icon after the product name, and its
+  `appimage.files` option cannot write to the AppDir root to reconcile them. The
+  README records the details.
+
 ## [0.5.1] - 2026-08-21
 
 Fixes for regressions in 0.5.0, all found on real hardware.
