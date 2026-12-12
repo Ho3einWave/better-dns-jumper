@@ -72,6 +72,7 @@ const Main = () => {
 
     const {
         data: interfaceDnsInfo,
+        error: interfaceDnsInfoError,
         refetch: refetchInterfaceDnsInfo,
         isFetching: isFetchingInterfaceDnsInfo,
     } = useGetInterfaceDnsInfo(IfIdx);
@@ -376,7 +377,10 @@ const Main = () => {
                         setIfIdx(parseInt(keys.currentKey as string))
                     }
                     startContent={<Network className="text-2xl" />}
-                    isDisabled={!interfaceDnsInfo || isActive}
+                    // Not gated on interfaceDnsInfo: if resolving "Auto" fails, this
+                    // picker is the way out (choose a concrete interface). Gating it
+                    // on the very query that failed deadlocks the screen (#5).
+                    isDisabled={isActive}
                 >
                     {(items) => (
                         <SelectItem
@@ -406,9 +410,9 @@ const Main = () => {
                     }
                     maxListboxHeight={200}
                     startContent={<DNSServer className="text-2xl" />}
-                    isDisabled={
-                        !interfaceDnsInfo || isActive || isLoadingServers
-                    }
+                    // Browsing providers doesn't need interface info — only applying
+                    // does — so a failed interface query must not disable this (#5).
+                    isDisabled={isActive || isLoadingServers}
                     isLoading={isLoadingServers}
                 >
                     {serverList.map((server) => {
@@ -483,14 +487,31 @@ const Main = () => {
                         }
                     }}
                     color="primary"
-                    isDisabled={
-                        !interfaceDnsInfo || isActive || isLoadingServers
-                    }
+                    isDisabled={isActive || isLoadingServers}
                 >
                     {PROTOCOLS.map((protocol) => (
                         <Tab key={protocol.key} title={protocol.name} />
                     ))}
                 </Tabs>
+
+                {interfaceDnsInfoError && (
+                    <div className="flex items-center justify-between gap-2 bg-red-500/10 border border-red-500/30 rounded-md p-2 text-xs text-red-300">
+                        <span className="min-w-0 flex-1 break-words">
+                            {errorMessage(
+                                interfaceDnsInfoError,
+                                "Could not read the interface DNS settings."
+                            )}
+                        </span>
+                        <Button
+                            size="sm"
+                            variant="flat"
+                            color="danger"
+                            onPress={() => refetchInterfaceDnsInfo()}
+                        >
+                            Retry
+                        </Button>
+                    </div>
+                )}
 
                 <div className="flex flex-col gap-2 bg-zinc-900 rounded-md p-2 text-nowrap text-sm">
                     <div className="flex justify-between">
