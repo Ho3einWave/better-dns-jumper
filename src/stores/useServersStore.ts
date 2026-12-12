@@ -1,6 +1,7 @@
 // store/useServerStore.ts
 import { create } from "zustand";
 import { loadServers, persistServers, resetServers } from "./tauriServersStore";
+import { DEFAULT_SERVERS } from "../data/defaultServers";
 import type { SERVER } from "../types";
 
 type ServerState = {
@@ -18,8 +19,17 @@ export const useServerStore = create<ServerState>((set, get) => ({
     isLoading: true,
 
     load: async () => {
-        const data = await loadServers();
-        set({ servers: data, isLoading: false });
+        try {
+            const data = await loadServers();
+            set({ servers: data, isLoading: false });
+        } catch (error) {
+            // A failed store read must not leave isLoading stuck on true: the main
+            // screen keeps its provider list and protocol tabs disabled while
+            // loading, which reads as "the DNS list won't open" (#5). Fall back to
+            // the built-in defaults so the app stays usable.
+            console.error("Failed to load servers, using defaults:", error);
+            set({ servers: DEFAULT_SERVERS, isLoading: false });
+        }
     },
 
     addServer: async (server) => {
