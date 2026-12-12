@@ -13,11 +13,18 @@ import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 import type { DnsRule } from "../types";
 import { usePredefinedIps } from "../stores/tauriPredefinedIpsStore";
+import { isValidIPv4, isValidIPv6 } from "../utils/ipValidation";
 
-const isValidIPv4 = (ip: string): boolean => {
-    const ipRegex =
-        /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-    return ipRegex.test(ip.trim());
+// A rules answer IPv4 addresses, AAAA rules IPv6 — the backend builds the
+// synthetic record from whichever family the record type asks for.
+const responseErrorFor = (value: string, recordType: string): string => {
+    if (!value.trim()) {
+        return "";
+    }
+    if (recordType === "AAAA") {
+        return isValidIPv6(value) ? "" : "Must be a valid IPv6 address";
+    }
+    return isValidIPv4(value) ? "" : "Must be a valid IPv4 address";
 };
 
 const isValidDomainPattern = (domain: string): boolean => {
@@ -96,11 +103,7 @@ const DnsRuleModal = ({
 
     const handleResponseChange = (value: string) => {
         setResponse(value);
-        if (value.trim() && !isValidIPv4(value)) {
-            setResponseError("Must be a valid IPv4 address");
-        } else {
-            setResponseError("");
-        }
+        setResponseError(responseErrorFor(value, recordType));
     };
 
     const handleSave = async () => {
@@ -116,8 +119,9 @@ const DnsRuleModal = ({
             setResponseError("Response IP is required");
             return;
         }
-        if (!isValidIPv4(response)) {
-            setResponseError("Must be a valid IPv4 address");
+        const responseError = responseErrorFor(response, recordType);
+        if (responseError) {
+            setResponseError(responseError);
             return;
         }
 
@@ -172,7 +176,9 @@ const DnsRuleModal = ({
                                         className="cursor-pointer"
                                         onClick={() => {
                                             setResponse(p.ip);
-                                            setResponseError("");
+                                            setResponseError(
+                                                responseErrorFor(p.ip, recordType)
+                                            );
                                         }}
                                     >
                                         {p.label} ({p.ip})
@@ -188,7 +194,11 @@ const DnsRuleModal = ({
                                 onValueChange={handleResponseChange}
                                 size="sm"
                                 placeholder="0.0.0.0"
-                                description="IPv4 address to return"
+                                description={
+                                    recordType === "AAAA"
+                                        ? "IPv6 address to return"
+                                        : "IPv4 address to return"
+                                }
                                 isInvalid={!!responseError}
                                 errorMessage={responseError}
                             />
@@ -199,6 +209,9 @@ const DnsRuleModal = ({
                                 onSelectionChange={(keys) => {
                                     const selected = Array.from(keys)[0] as string;
                                     setRecordType(selected);
+                                    setResponseError(
+                                        responseErrorFor(response, selected)
+                                    );
                                 }}
                                 size="sm"
                                 className="max-w-24"

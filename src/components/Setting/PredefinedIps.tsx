@@ -5,12 +5,7 @@ import {
     usePredefinedIps,
     type PredefinedIp,
 } from "../../stores/tauriPredefinedIpsStore";
-
-const isValidIPv4 = (ip: string): boolean => {
-    const ipRegex =
-        /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-    return ipRegex.test(ip.trim());
-};
+import { isValidIP } from "../../utils/ipValidation";
 
 const PredefinedIps = () => {
     const { ips, isLoading, save, isSaving } = usePredefinedIps();
@@ -25,8 +20,8 @@ const PredefinedIps = () => {
             setError("Label is required");
             return;
         }
-        if (!isValidIPv4(ip)) {
-            setError("Must be a valid IPv4 address");
+        if (!isValidIP(ip)) {
+            setError("Must be a valid IPv4 or IPv6 address");
             return;
         }
         if (ips.some((p) => p.ip === ip)) {

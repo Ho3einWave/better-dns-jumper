@@ -11,6 +11,7 @@ import { Select, SelectItem } from "@heroui/select";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 import { PROTOCOLS, type SERVER } from "../types";
+import { isValidIP, isValidIPv6 } from "../utils/ipValidation";
 
 // Generate key from name: convert to uppercase, replace spaces/special chars with underscores
 const generateKeyFromName = (name: string): string => {
@@ -20,13 +21,6 @@ const generateKeyFromName = (name: string): string => {
         .replace(/[^A-Z0-9]/g, "_")
         .replace(/_+/g, "_")
         .replace(/^_|_$/g, "");
-};
-
-// Validate IP address (IPv4)
-const isValidIP = (ip: string): boolean => {
-    const ipRegex =
-        /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-    return ipRegex.test(ip.trim());
 };
 
 // Validate domain name
@@ -79,9 +73,18 @@ const stripProtocolPrefix = (server: string): string => {
         .replace(/^h3:\/\//, "");
 };
 
-// Validate hostname:port format (with or without protocol prefix)
+// Wrap IPv6 literals in brackets so hostname:port stays unambiguous
+const formatHostPort = (hostname: string, port: string): string =>
+    isValidIPv6(hostname) ? `[${hostname}]:${port}` : `${hostname}:${port}`;
+
+// Validate hostname:port format (with or without protocol prefix).
+// IPv6 literals must use the bracketed form: [2606:4700:4700::1111]:853
 const isValidHostnamePort = (hostnamePort: string): boolean => {
     const cleaned = stripProtocolPrefix(hostnamePort.trim());
+    const bracketed = cleaned.match(/^\[(.+)\]:(\d+)$/);
+    if (bracketed) {
+        return isValidIPv6(bracketed[1]) && isValidPort(bracketed[2]);
+    }
     const parts = cleaned.split(":");
     if (parts.length !== 2) {
         return false;
@@ -135,7 +138,7 @@ const validateServers = (
                 errors.push(
                     `Server ${index + 1} must be in format "${getProtocolPrefix(
                         type
-                    )}hostname:port" (hostname can be domain or IP, port 1-65535)`
+                    )}hostname:port" (hostname can be a domain or IP — use [IPv6]:port for IPv6 literals — port 1-65535)`
                 );
             }
         }
@@ -229,10 +232,16 @@ const ServerModal = ({
                     if (server.servers.length > 0) {
                         const firstServer = server.servers[0];
                         const cleaned = stripProtocolPrefix(firstServer);
-                        const parts = cleaned.split(":");
-                        if (parts.length === 2) {
-                            hostnameValue = parts[0];
-                            portValue = parts[1];
+                        const bracketed = cleaned.match(/^\[(.+)\]:(\d+)$/);
+                        if (bracketed) {
+                            hostnameValue = bracketed[1];
+                            portValue = bracketed[2];
+                        } else {
+                            const parts = cleaned.split(":");
+                            if (parts.length === 2) {
+                                hostnameValue = parts[0];
+                                portValue = parts[1];
+                            }
                         }
                     }
                 } else {
@@ -323,7 +332,7 @@ const ServerModal = ({
     const runCombinedValidation = (hostname: string, port: string) => {
         if (hostname.trim() && port.trim() && isValidHostname(hostname) && isValidPort(port)) {
             const protocolPrefix = getProtocolPrefix(formData.type as "dot" | "doq" | "doh3");
-            const combined = `${protocolPrefix}${hostname.trim()}:${port.trim()}`;
+            const combined = `${protocolPrefix}${formatHostPort(hostname.trim(), port.trim())}`;
             const validation = validateServers([combined], formData.type);
             setServerErrors(validation.errors);
         } else {
@@ -419,7 +428,7 @@ const ServerModal = ({
 
             const protocolPrefix = getProtocolPrefix(formData.type);
             serverList.push(
-                `${protocolPrefix}${formData.hostname.trim()}:${formData.port.trim()}`
+                `${protocolPrefix}${formatHostPort(formData.hostname.trim(), formData.port.trim())}`
             );
         } else if (formData.type === "doh") {
             serverList = formData.servers.trim()
@@ -450,7 +459,7 @@ const ServerModal = ({
 
         // Validate bootstrap IP if provided
         if (formData.bootstrapIp.trim() && !isValidIP(formData.bootstrapIp)) {
-            setBootstrapIpError("Must be a valid IPv4 address");
+            setBootstrapIpError("Must be a valid IPv4 or IPv6 address");
             return;
         }
 
@@ -606,7 +615,7 @@ const ServerModal = ({
                                     });
                                     if (value.trim() && !isValidIP(value)) {
                                         setBootstrapIpError(
-                                            "Must be a valid IPv4 address"
+                                            "Must be a valid IPv4 or IPv6 address"
                                         );
                                     } else {
                                         setBootstrapIpError("");
