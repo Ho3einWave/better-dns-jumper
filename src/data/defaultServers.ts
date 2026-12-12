@@ -175,12 +175,35 @@ export const DEFAULT_SERVERS: SERVER[] = [
     },
 
     // === Regional / Niche ===
+    // DynX addresses as published on https://www.dynx.pro (checked against
+    // the site when fixing #3):
+    {
+        type: "dns",
+        key: "DYNX_ADBLOCK_DNS",
+        name: "DynX AdBlock DNS",
+        servers: ["109.70.74.38", "109.70.74.68"],
+        tags: ["AdBlock", "Privacy"],
+    },
+    {
+        type: "dns",
+        key: "DYNX_ADBLOCK_DNS_V6",
+        name: "DynX AdBlock DNS (IPv6)",
+        servers: ["2a00:c98:2050:a04d:1::400"],
+        tags: ["AdBlock", "Privacy", "IPv6"],
+    },
     {
         type: "doh",
         key: "DYNX_ADBLOCK_DOH",
         name: "DynX AdBlock DoH",
         servers: ["https://dns.dynx.pro/dns-query"],
         tags: ["AdBlock", "Privacy"],
+    },
+    {
+        type: "doh",
+        key: "DYNX_FAMILY_DOH",
+        name: "DynX Family DoH",
+        servers: ["https://dns.dynx.pro/dns-query/family"],
+        tags: ["AdBlock", "Family", "Privacy"],
     },
     {
         type: "dot",
@@ -197,17 +220,10 @@ export const DEFAULT_SERVERS: SERVER[] = [
         tags: ["AdBlock", "Privacy"],
     },
     {
-        type: "doh",
-        key: "DYNX_ANTI_BAN_DOH",
-        name: "DynX AntiBan DoH",
-        servers: ["https://anti-ban.dynx.pro:8443/dns-query"],
-        tags: ["Bypass", "AntiBan", "Gaming"],
-    },
-    {
-        type: "doq",
-        key: "DYNX_ANTI_BAN_DOQ",
-        name: "DynX AntiBan DoQ",
-        servers: ["quic://anti-ban.dynx.pro"],
+        type: "dns",
+        key: "DYNX_ANTI_BAN_DNS",
+        name: "DynX AntiBan DNS",
+        servers: ["10.139.177.18", "10.139.177.16"],
         tags: ["Bypass", "AntiBan", "Gaming"],
     },
     {
@@ -218,10 +234,10 @@ export const DEFAULT_SERVERS: SERVER[] = [
         tags: ["Bypass", "AntiBan", "Gaming"],
     },
     {
-        type: "dns",
-        key: "DYNX_ANTI_BAN_DNS",
-        name: "DynX AntiBan DNS",
-        servers: ["193.24.103.1", "193.24.103.1"],
+        type: "doq",
+        key: "DYNX_ANTI_BAN_DOQ",
+        name: "DynX AntiBan DoQ",
+        servers: ["quic://anti-ban.dynx.pro"],
         tags: ["Bypass", "AntiBan", "Gaming"],
     },
 
