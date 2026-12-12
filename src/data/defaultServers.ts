@@ -10,6 +10,13 @@ export const DEFAULT_SERVERS: SERVER[] = [
         tags: ["Cloudflare", "Privacy"],
     },
     {
+        type: "dns",
+        key: "CLOUDFLARE_DNS_V6",
+        name: "Cloudflare DNS (IPv6)",
+        servers: ["2606:4700:4700::1111", "2606:4700:4700::1001"],
+        tags: ["Cloudflare", "Privacy", "IPv6"],
+    },
+    {
         type: "doh",
         key: "CLOUDFLARE_DOH",
         name: "Cloudflare DoH",
@@ -51,6 +58,13 @@ export const DEFAULT_SERVERS: SERVER[] = [
         tags: ["Google", "General"],
     },
     {
+        type: "dns",
+        key: "GOOGLE_DNS_V6",
+        name: "Google DNS (IPv6)",
+        servers: ["2001:4860:4860::8888", "2001:4860:4860::8844"],
+        tags: ["Google", "General", "IPv6"],
+    },
+    {
         type: "doh",
         key: "GOOGLE_DOH",
         name: "Google DoH",
@@ -74,6 +88,13 @@ export const DEFAULT_SERVERS: SERVER[] = [
         name: "Quad9 DNS",
         servers: ["9.9.9.9", "149.112.112.112"],
         tags: ["Quad9", "Security"],
+    },
+    {
+        type: "dns",
+        key: "QUAD9_DNS_V6",
+        name: "Quad9 DNS (IPv6)",
+        servers: ["2620:fe::fe", "2620:fe::9"],
+        tags: ["Quad9", "Security", "IPv6"],
     },
     {
         type: "doh",
@@ -107,6 +128,13 @@ export const DEFAULT_SERVERS: SERVER[] = [
         name: "AdGuard DNS",
         servers: ["94.140.14.14", "94.140.15.15"],
         tags: ["AdGuard", "AdBlock"],
+    },
+    {
+        type: "dns",
+        key: "ADGUARD_DNS_V6",
+        name: "AdGuard DNS (IPv6)",
+        servers: ["2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff"],
+        tags: ["AdGuard", "AdBlock", "IPv6"],
     },
     {
         type: "doh",
