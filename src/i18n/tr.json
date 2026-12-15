@@ -39,9 +39,6 @@
         "test_server": "Seçili DNS sunucusunu erişilebilirlik ve gecikme açısından test eder",
         "clear": "Tüm girdileri temizler",
         "modify": "Bu sorgudan bir DNS kuralı oluşturur — engeller veya yönlendirir",
-        "import": "JSON dosyasından DNS kurallarını içe aktarır",
-        "export": "Tüm DNS kurallarını JSON dosyasına dışa aktarır",
-        "add_rule": "Bir alan adını engellemek veya yönlendirmek için yeni bir DNS kuralı oluşturur",
         "edit": "Bu girdiyi düzenler",
         "enable": "Bu ağ bağdaştırıcısını etkinleştirir",
         "disable": "Bu ağ bağdaştırıcısını devre dışı bırakır",
@@ -60,8 +57,6 @@
         "current_version": "Mevcut Sürüm",
         "new_version": "Yeni Sürüm",
         "search_servers": "Sunucuları ad, adres veya etikete göre arayın",
-        "restore_defaults": "Orijinal yerleşik sunucu listesini geri yükler",
-        "add": "Yeni girdi ekler",
         "search_logs": "Mesaj ve hedefleri arar",
         "search_domains": "Sorgu kaydında alan adlarını arar",
         "search_interfaces": "Ad, açıklama veya IP arar",
@@ -101,7 +96,6 @@
         "cancel": "İptal",
         "save": "Kaydet",
         "add_btn": "Ekle",
-        "restore": "Geri Yükle",
         "delete": "Sil",
         "rules_count": "{{count}} kural",
         "rules_count_plural": "{{count}} kural",
@@ -199,6 +193,10 @@
         "interface": "Arayüz",
         "dns_activity_tabs": "DNS Etkinliği Sekmeleri",
         "app_tabs": "Better DNS Jumper Sekmeleri",
-        "add": "Ekle"
+        "add": "Ekle",
+        "import": "İçe Aktar",
+        "export": "Dışa Aktar",
+        "add_rule": "Kural Ekle",
+        "add_dns_rule": "DNS Kuralı Ekle"
     }
 }

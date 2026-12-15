@@ -281,14 +281,14 @@ const DnsActivity = () => {
                                         color="default"
                                         onPress={() => setIsResetModalOpen(true)}
                                     >
-                                        {t("tooltips.restore_defaults")}
+                                        {t("other.restore_defaults")}
                                     </Button>
                                     <Button
                                         size="sm"
                                         variant="flat"
                                         onPress={handleImportRules}
                                     >
-                                        {t("tooltips.import")}
+                                        {t("other.import")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -296,7 +296,7 @@ const DnsActivity = () => {
                                         onPress={handleExportRules}
                                         isDisabled={rules.length === 0}
                                     >
-                                        {t("tooltips.export")}
+                                        {t("other.export")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -304,7 +304,7 @@ const DnsActivity = () => {
                                         variant="flat"
                                         onPress={handleAddRule}
                                     >
-                                        {t("tooltips.add_rule")}
+                                        {t("other.add_rule")}
                                     </Button>
                                 </div>
                             </div>
@@ -414,7 +414,7 @@ const DnsActivity = () => {
                 onConfirm={handleConfirmReset}
                 title={t("tooltips.restore_rules_title")}
                 message={t("tooltips.restore_rules_msg")}
-                confirmText={t("tooltips.restore")}
+                confirmText={t("other.restore")}
                 cancelText={t("tooltips.cancel")}
                 confirmColor="primary"
             />

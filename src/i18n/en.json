@@ -39,9 +39,6 @@
         "test_server": "Test the selected DNS server for reachability and latency",
         "clear": "Clear all entries",
         "modify": "Create a DNS rule from this query — block or redirect it",
-        "import": "Import DNS rules from a JSON file",
-        "export": "Export all DNS rules to a JSON file",
-        "add_rule": "Create a new DNS rule to block or redirect a domain",
         "edit": "Edit this entry",
         "enable": "Enable this network adapter",
         "disable": "Disable this network adapter",
@@ -60,8 +57,6 @@
         "current_version": "Current Version",
         "new_version": "New Version",
         "search_servers": "Search servers by name, address, or tag",
-        "restore_defaults": "Restore the original built-in server list",
-        "add": "Add a new entry",
         "search_logs": "Search messages and targets",
         "search_domains": "Search domains in query log",
         "search_interfaces": "Search name, description or IP",
@@ -101,7 +96,6 @@
         "cancel": "Cancel",
         "save": "Save",
         "add_btn": "Add",
-        "restore": "Restore",
         "delete": "Delete",
         "rules_count": "{{count}} rule",
         "rules_count_plural": "{{count}} rules",
@@ -199,6 +193,10 @@
         "interface": "Interface",
         "dns_activity_tabs": "DNS Activity Tabs",
         "app_tabs": "Better DNS Jumper Tabs",
-        "add": "Add"
+        "add": "Add",
+        "import": "Import",
+        "export": "Export",
+        "add_rule": "Add Rule",
+        "add_dns_rule": "Add DNS Rule"
     }
 }
