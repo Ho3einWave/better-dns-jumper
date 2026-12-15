@@ -21,9 +21,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::ptr;
 
 use log::{error, info, warn};
-use serde::Serialize;
 
 use crate::error::{AppError, AppResult};
+use crate::platform::types::{is_usable, is_usable_adapter, NetworkInterface};
 use windows::Win32::NetworkManagement::IpHelper::{
     ConvertInterfaceLuidToIndex, FreeMibTable, GetAdaptersAddresses, GetBestInterfaceEx,
     GetIfTable2, GAA_FLAG_INCLUDE_ALL_INTERFACES, GAA_FLAG_INCLUDE_GATEWAYS, GAA_FLAG_SKIP_ANYCAST,
@@ -31,23 +31,6 @@ use windows::Win32::NetworkManagement::IpHelper::{
 };
 use windows::Win32::NetworkManagement::Ndis::NET_LUID_LH;
 use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6, SOCKADDR, SOCKADDR_IN, SOCKADDR_IN6};
-
-/// One network interface, flattened from `GetAdaptersAddresses` + `GetIfTable2`.
-/// Replaces the old WMI-derived `{ adapter, config }` shape.
-#[derive(Debug, Clone, Serialize)]
-pub struct NetworkInterface {
-    pub interface_index: u32,
-    pub ipv6_interface_index: u32,
-    pub name: String,
-    pub description: String,
-    pub mac_address: Option<String>,
-    pub if_type: u32,
-    pub is_up: bool,
-    pub is_admin_disabled: bool,
-    pub ip_addresses: Vec<String>,
-    pub gateways: Vec<String>,
-    pub dns_servers: Vec<String>,
-}
 
 // IF_OPER_STATUS / NET_IF_ADMIN_STATUS values (netioapi.h) — stable Win32 constants.
 const IF_OPER_STATUS_UP: i64 = 1;
@@ -155,23 +138,6 @@ pub fn best_interface_index() -> AppResult<u32> {
     Err(AppError::NoActiveInterface)
 }
 
-// IANA ifType values (netioapi.h) for the adapter kinds that must never be auto-selected.
-const IF_TYPE_SOFTWARE_LOOPBACK: u32 = 24;
-const IF_TYPE_TUNNEL: u32 = 131;
-
-fn is_usable(iface: &NetworkInterface) -> bool {
-    iface.is_up
-        && !iface.is_admin_disabled
-        && iface.if_type != IF_TYPE_SOFTWARE_LOOPBACK
-        && iface.if_type != IF_TYPE_TUNNEL
-}
-
-fn is_usable_adapter(interfaces: &[NetworkInterface], index: u32) -> bool {
-    interfaces
-        .iter()
-        .any(|i| i.interface_index == index && is_usable(i))
-}
-
 fn best_interface_for(dest: IpAddr) -> Option<u32> {
     let mut if_index: u32 = 0;
     let status = unsafe {
@@ -199,15 +165,6 @@ fn best_interface_for(dest: IpAddr) -> Option<u32> {
         Some(if_index)
     } else {
         None
-    }
-}
-
-/// Maps the frontend's `0` = "Auto" sentinel to the real best-interface index.
-pub fn resolve_interface_index(idx: u32) -> AppResult<u32> {
-    if idx == 0 {
-        best_interface_index()
-    } else {
-        Ok(idx)
     }
 }
 

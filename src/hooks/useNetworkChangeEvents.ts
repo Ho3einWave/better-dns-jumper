@@ -3,8 +3,9 @@ import { listen } from "@tauri-apps/api/event";
 import { useQueryClient } from "@tanstack/react-query";
 
 /**
- * Event emitted by the Rust side from `NotifyIpInterfaceChange` whenever the IP
- * interface table changes — link up/down, address change, adapter added or removed.
+ * Event emitted by the Rust side whenever the interface table changes — link up/down,
+ * address change, adapter added or removed. Windows raises it from
+ * `NotifyIpInterfaceChange`, Linux from a netlink route socket.
  */
 const NETWORK_CHANGED_EVENT = "network-changed";
 
@@ -16,12 +17,12 @@ const NETWORK_DEPENDENT_KEYS = [
 ];
 
 /**
- * Refreshes network state as soon as Windows reports a change, instead of waiting for
+ * Refreshes network state as soon as the OS reports a change, instead of waiting for
  * the next poll tick.
  *
  * The queries keep a slow poll as a safety net — a missed or unregistered notification
- * would otherwise leave the UI stale indefinitely, and `NotifyIpInterfaceChange`
- * registration is explicitly allowed to fail on the Rust side.
+ * would otherwise leave the UI stale indefinitely, and the subscription is explicitly
+ * allowed to fail on the Rust side.
  *
  * Mount once, near the root.
  */

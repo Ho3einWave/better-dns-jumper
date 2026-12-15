@@ -3,9 +3,9 @@ use crate::dns::dns_rules::DnsRules;
 use crate::dns::dns_types::{DnsQueryLog, DnsRule};
 use crate::dns::{dns_server, dns_utils};
 use crate::error::{AppError, AppResult, LogErr};
+use crate::platform;
+use crate::platform::Family;
 use crate::types::ServerTestResult;
-use crate::win;
-use crate::win::dns_settings::Family;
 use crate::AppState;
 use log::{debug, error, info, warn};
 use std::net::IpAddr;
@@ -127,7 +127,7 @@ pub async fn test_server(
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn get_interface_dns_info(interface_idx: u32) -> AppResult<dns_utils::InterfaceDnsInfo> {
-    let interface_idx = win::adapters::resolve_interface_index(interface_idx)?;
+    let interface_idx = platform::resolve_interface_index(interface_idx)?;
     dns_utils::get_interface_dns_info(interface_idx).log_err("get_interface_dns_info")
 }
 
@@ -160,7 +160,7 @@ async fn set_dns_inner(
     bootstrap_ip: Option<String>,
     bootstrap_resolver: Option<dns_server::BootstrapResolverInfo>,
 ) -> AppResult<()> {
-    let interface_index = win::adapters::resolve_interface_index(interface_index)?;
+    let interface_index = platform::resolve_interface_index(interface_index)?;
 
     debug!(
         "set_dns: interface={}, type={}, servers={:?}",
@@ -175,11 +175,11 @@ async fn set_dns_inner(
 
     if dns_type == "doh" || dns_type == "dot" || dns_type == "doq" || dns_type == "doh3" {
         // Read the interface's IPv6 DNS state *before* changing anything, so the
-        // decision below is based on what the user actually had configured. On Windows
-        // versions without SetInterfaceDnsSettings there is no way to write IPv6 name
-        // servers at all, so don't even look.
+        // decision below is based on what the user actually had configured. Old Windows
+        // builds (no SetInterfaceDnsSettings) cannot write IPv6 name servers at all, so
+        // there is no point looking there.
         let needs_ipv6_redirect =
-            win::dns_settings::supports_ipv6_dns() && win::has_real_ipv6_dns(interface_index);
+            platform::supports_ipv6_dns() && platform::has_real_ipv6_dns(interface_index);
 
         let ipv6_ready = {
             let mut app_state = app_state.lock().await;
@@ -189,23 +189,23 @@ async fn set_dns_inner(
                 .await?
         };
 
-        win::dns_settings::set_interface_dns(
+        platform::set_interface_dns(
             interface_index,
             Family::V4,
-            &[IpAddr::V4(win::PROXY_V4)],
+            &[IpAddr::V4(platform::PROXY_V4)],
         )?;
 
-        // Close the IPv6 leak: the old WMI path (SetDNSServerSearchOrder) is IPv4-only,
-        // so a dual-stack machine kept sending queries to its ISP's IPv6 resolver even
-        // while "protected". Only redirect when the interface really has IPv6 DNS, and
+        // Close the IPv6 leak: a dual-stack machine otherwise keeps sending queries to
+        // its ISP's IPv6 resolver even while "protected". Only redirect when the
+        // interface really has IPv6 DNS, and
         // only when the proxy actually managed to bind [::1]:53 — pointing IPv6 DNS at
         // a port nothing is listening on would break resolution outright.
         if needs_ipv6_redirect {
             if ipv6_ready {
-                if let Err(e) = win::dns_settings::set_interface_dns(
+                if let Err(e) = platform::set_interface_dns(
                     interface_index,
                     Family::V6,
-                    &[IpAddr::V6(win::PROXY_V6)],
+                    &[IpAddr::V6(platform::PROXY_V6)],
                 ) {
                     error!(
                         "Failed to set IPv6 DNS on interface {}: {}",
@@ -218,10 +218,9 @@ async fn set_dns_inner(
                     interface_index
                 );
             }
-        } else if !win::dns_settings::supports_ipv6_dns() && win::has_real_ipv6_dns(interface_index)
-        {
+        } else if !platform::supports_ipv6_dns() && platform::has_real_ipv6_dns(interface_index) {
             warn!(
-                "Interface {} has IPv6 DNS configured, but this Windows version cannot change it — IPv6 queries will bypass the proxy",
+                "Interface {} has IPv6 DNS configured, but this system cannot change it — IPv6 queries will bypass the proxy",
                 interface_index
             );
         }
@@ -259,7 +258,7 @@ async fn set_dns_inner(
                 interface_index
             );
         } else {
-            win::dns_settings::set_interface_dns(interface_index, Family::V4, &v4)?;
+            platform::set_interface_dns(interface_index, Family::V4, &v4)?;
         }
 
         if v6.is_empty() {
@@ -268,7 +267,7 @@ async fn set_dns_inner(
                 interface_index
             );
         } else {
-            win::dns_settings::set_interface_dns(interface_index, Family::V6, &v6)?;
+            platform::set_interface_dns(interface_index, Family::V6, &v6)?;
         }
 
         info!(
@@ -300,16 +299,16 @@ async fn clear_dns_inner(
     app_state: tauri::State<'_, Mutex<AppState>>,
     interface_index: u32,
 ) -> AppResult<()> {
-    let interface_index = win::adapters::resolve_interface_index(interface_index)?;
+    let interface_index = platform::resolve_interface_index(interface_index)?;
 
     // Restore DNS *before* shutting the proxy down. While the interface still points at
     // 127.0.0.2 / ::1, the proxy is the only resolver it can reach — killing it first
     // and then failing the restore leaves the machine with no working DNS at all.
-    // Same implementation the exit handler uses — see `win::restore_dhcp_dns_blocking`.
+    // Same implementation the exit handler uses — see `platform::restore_dhcp_dns_blocking`.
     // These two paths were separate once and only this one got fixed, which is how
     // 127.0.0.2 survived app close. It blocks, so it runs on a worker thread.
     let restored = tauri::async_runtime::spawn_blocking(move || {
-        win::restore_dhcp_dns_blocking(interface_index)
+        platform::restore_dhcp_dns_blocking(interface_index)
     })
     .await
     .unwrap_or_else(|e| {
@@ -317,7 +316,7 @@ async fn clear_dns_inner(
         false
     });
 
-    if !restored && win::interface_uses_proxy_dns(interface_index) {
+    if !restored && platform::interface_uses_proxy_dns(interface_index) {
         // Deliberately leave the proxy running: it is the only thing still answering
         // queries for this interface. Shutting it down here is what turns a failed
         // restore into a total DNS outage.
@@ -358,7 +357,7 @@ async fn clear_dns_inner(
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn clear_dns_cache() -> AppResult<()> {
-    dns_utils::clear_dns_cache().log_err("clear_dns_cache")
+    platform::flush_dns_cache().log_err("clear_dns_cache")
 }
 
 // --- DNS Log commands ---

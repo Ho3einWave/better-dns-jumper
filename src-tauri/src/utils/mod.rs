@@ -4,9 +4,10 @@ use crate::error::{AppError, AppResult};
 
 /// Initializes COM on the calling thread and opens a WMI connection.
 ///
-/// WMI is now reached only from the legacy DNS path (`crate::win::dns_legacy`), used on
-/// Windows builds without `SetInterfaceDnsSettings`. Enumeration, DNS configuration on
-/// modern builds, and adapter enable/disable all go through `crate::win` instead.
+/// WMI is now reached only from the legacy DNS path (`crate::platform::windows::dns_legacy`),
+/// used on Windows builds without `SetInterfaceDnsSettings`. Enumeration, DNS
+/// configuration on modern builds, and adapter enable/disable all go through
+/// `crate::platform::windows` instead.
 ///
 /// ## Why `RPC_E_CHANGED_MODE` is tolerated
 ///

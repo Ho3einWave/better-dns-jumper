@@ -1,11 +1,14 @@
 mod commands;
 mod dns;
-mod error;
+// Public so the privileged helper binary, which is a separate target in this same crate,
+// can reach the error type and the Linux platform code it shares with the GUI.
+pub mod error;
 mod logging;
-mod net_interfaces;
+pub mod platform;
 mod types;
+// WMI is only reached from the Windows legacy DNS path.
+#[cfg(windows)]
 mod utils;
-mod win;
 
 use dns::dns_log_store::DnsLogStore;
 use dns::dns_rules::DnsRules;
@@ -21,12 +24,14 @@ use commands::dns::{
     clear_dns, clear_dns_cache, clear_dns_logs, delete_dns_rule, get_dns_logs, get_dns_rules,
     get_interface_dns_info, save_dns_rule, set_dns, test_server, toggle_dns_rule,
 };
-use commands::net_interfaces::{change_interface_state, get_best_interface, get_interfaces};
+use commands::net_interfaces::{
+    change_interface_state, get_best_interface, get_interfaces, get_platform_capabilities,
+};
 use tauri::RunEvent;
 use tauri::{Manager, WindowEvent};
 use tokio::sync::{Mutex, RwLock};
 
-use crate::win::clear_stale_doh_dns;
+use crate::platform::clear_stale_doh_dns;
 
 pub struct AppState {
     pub dns_server: DnsServer,
@@ -81,6 +86,7 @@ pub fn run() {
             clear_dns_cache,
             test_server,
             change_interface_state,
+            get_platform_capabilities,
             get_dns_logs,
             clear_dns_logs,
             get_dns_rules,
@@ -110,7 +116,7 @@ pub fn run() {
             // Push notification of link/address changes, so the UI reacts to a Wi-Fi
             // switch immediately instead of on the next poll tick. Failure is logged
             // and non-fatal: the frontend keeps a slow poll as a safety net.
-            win::notify::register(app.handle().clone());
+            platform::notify::register(app.handle().clone());
 
             // Create and manage the log store, starting the receiver task
             let log_store = DnsLogStore::from_receiver(log_receiver);
@@ -168,7 +174,7 @@ pub fn run() {
             RunEvent::ExitRequested { .. } => {
                 info!("Exit requested — restoring DNS settings before shutdown");
                 // Stop Windows calling back into a process that is tearing down.
-                win::notify::unregister();
+                platform::notify::unregister();
                 // Synchronous cleanup — no tokio dependency, completes before
                 // Windows force-kills the process during shutdown.
                 clear_stale_doh_dns();
@@ -179,6 +185,11 @@ pub fn run() {
             RunEvent::Exit => {
                 info!("Exiting — final DNS restore check");
                 clear_stale_doh_dns();
+                // Linux only: release the privileged helper. It would exit on its own
+                // when this process dies and the socket closes, but asking makes
+                // shutdown deterministic rather than dependent on teardown order.
+                #[cfg(target_os = "linux")]
+                platform::linux::privilege::shutdown_helper();
             }
             RunEvent::WindowEvent {
                 event: WindowEvent::CloseRequested { .. },

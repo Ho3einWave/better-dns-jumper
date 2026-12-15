@@ -1,8 +1,10 @@
 //! Application logging: where logs go, what a line looks like, and how to read them
 //! back for the in-app viewer.
 //!
-//! Everything is written to a single rotating file, `%TEMP%\better-dns-jumper\
-//! better-dns-jumper.log`, in a fixed format that [`parse_line`] can read back:
+//! Everything is written to a single rotating `better-dns-jumper.log`, in the system
+//! temporary directory — `%TEMP%\better-dns-jumper\` on Windows,
+//! `/tmp/better-dns-jumper/` on Linux — in a fixed format that [`parse_line`] can read
+//! back:
 //!
 //! ```text
 //! 2026-08-17 14:32:07.812 [INFO ] [better_dns_jumper_lib::commands::dns] Applied DoH DNS to interface 12

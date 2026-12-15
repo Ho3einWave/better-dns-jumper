@@ -6,7 +6,7 @@
 
 # Better DNS Jumper
 
-A fast, modern DNS manager built with **Tauri (Rust + React)**. Switch DNS servers, manage network interfaces, and route queries through encrypted DNS protocols — all from a clean, lightweight interface.
+A fast, modern DNS manager built with **Tauri (Rust + React)**. Switch DNS servers, manage network interfaces, and route queries through encrypted DNS protocols — all from a clean, lightweight interface. Runs on **Windows and Linux**.
 
 ![Better DNS Jumper](assets/app.png)
 
@@ -18,8 +18,12 @@ Grab the latest version from the **[Releases](https://github.com/Ho3einWave/bett
 
 ### System requirements
 
-**Windows 10 or newer (64-bit).** Administrator rights are required to change DNS
-settings — Windows will prompt on launch.
+Better DNS Jumper runs on **Windows 10 or newer** and on **Linux** (64-bit). Changing DNS
+settings needs administrator rights on either platform; how it asks for them differs.
+
+#### Windows
+
+Administrator rights are required and Windows prompts on launch.
 
 | Windows version | Status |
 | --- | --- |
@@ -45,6 +49,48 @@ in the log.
 The UI runs on Microsoft **WebView2**, preinstalled on Windows 11 and current Windows 10.
 On older Windows 10 builds it may need installing separately.
 
+#### Linux
+
+Distributed as a `.deb` and an `.rpm`, both of which declare their dependencies:
+**WebKitGTK 4.1**, GTK 3, and **polkit**.
+
+Rather than running the whole GUI as root, the app ships a small privileged helper and
+starts it through `pkexec` the first time you change something — you get your desktop's
+normal authentication dialog, roughly the equivalent of a UAC prompt. The helper does
+three things and nothing else: configure DNS, bring a link up or down, and open the DNS
+proxy's port 53 sockets. It exits when the app does. Starting the app with `sudo` skips
+the helper entirely and does the same work in-process.
+
+How DNS is configured depends on what manages it on your system, which is detected at
+startup:
+
+| Detected | How DNS is applied | Per-interface? |
+| --- | --- | --- |
+| **systemd-resolved** (the `127.0.0.53` stub is in `/etc/resolv.conf`) | `resolvectl dns` / `resolvectl revert` | Yes |
+| **NetworkManager** (it generated `/etc/resolv.conf`) | `nmcli device modify` / `nmcli device reapply` | Yes |
+| **resolvconf** (a real one, not systemd's `resolvectl` shim) | `resolvconf -a` / `-d` | No — system-wide |
+| nothing else | `/etc/resolv.conf` is rewritten, with the original backed up | No — system-wide |
+
+On the first two — which covers most desktop installs — behaviour matches the Windows
+build exactly. On the other two there is only one DNS configuration for the whole
+machine, so a change made against one interface applies to all of them; the app says so
+in a banner rather than pretending otherwise.
+
+Changes made through systemd-resolved and NetworkManager are runtime-only and are undone
+when the link reconnects. That is deliberate: nothing is written into your saved network
+profiles, so uninstalling the app can never leave your machine pointed at a resolver that
+no longer exists.
+
+**Updates.** There is no in-app updater on Linux — install new versions from the
+[Releases](https://github.com/Ho3einWave/better-dns-jumper/releases) page.
+
+Tauri's updater supports only the AppImage format on Linux, and the AppImage cannot
+currently be built: `appimagetool` requires an icon at the AppDir root named after the
+`Icon=` entry in the desktop file, Tauri writes that entry from the binary name
+(`better-dns-jumper`) but names the icon after the product name (`Better DNS Jumper.png`),
+and its `bundle.linux.appimage.files` option cannot place a file at the AppDir root to
+bridge the two. Copying the icon in by hand does produce a working AppImage, but one built
+outside the bundler gets no updater signature, so it would not enable updates anyway.
 
 ## Features
 
@@ -127,9 +173,29 @@ npm run tauri dev
 npm run tauri build
 ```
 
+On Linux you also need the Tauri system dependencies:
+
+```bash
+# Debian / Ubuntu
+sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev \
+                 librsvg2-dev patchelf build-essential
+
+# Fedora
+sudo dnf install webkit2gtk4.1-devel gtk3-devel libsoup3-devel librsvg2-devel patchelf
+
+# Arch
+sudo pacman -S webkit2gtk-4.1 gtk3 libsoup3 librsvg patchelf
+```
+
+The Windows backend cannot be compiled on a Linux machine — `aws-lc-sys` builds C with
+the host toolchain and fails long before reaching it. `scripts/wincheck.sh` typechecks
+`src-tauri/src/platform/windows/` against `x86_64-pc-windows-msvc` in isolation instead,
+which catches the mistakes that matter without a Windows box.
+
 ## Usage
 
-1. Launch the app (admin required)
+1. Launch the app. Windows prompts for administrator rights on launch; Linux prompts the
+   first time you change something.
 2. Select a network interface (or use Auto)
 3. Choose a protocol tab: **DNS**, **DoH**, **DoT**, **DoQ**, or **DoH3**
 4. Pick a server
@@ -140,22 +206,36 @@ If something goes wrong, open **Application Logs** in the sidebar — it shows t
 content as the log file, and the "Open Folder" button takes you straight to it. Attaching
 that file to a bug report is the single most useful thing you can do.
 
+On Linux the first line of the log records which DNS backend was detected, which is the
+first thing to check if a change does not take effect.
+
 ## Technical Overview
 
 * **Frontend**: React + TypeScript + Tailwind + HeroUI
 * **Backend**: Rust (Tauri 2)
 * **DNS Engine**: Hickory DNS (supports HTTPS, TLS, QUIC, and H3 resolvers)
-* **Windows Integration**: Win32 IP Helper and SetupAPI, with WMI only as a fallback on
+* **Windows integration**: Win32 IP Helper and SetupAPI, with WMI only as a fallback on
   Windows 10 builds older than 1903
+* **Linux integration**: `/sys/class/net`, `getifaddrs` and netlink for interfaces;
+  systemd-resolved, NetworkManager, resolvconf or `/etc/resolv.conf` for DNS; a
+  `pkexec`-launched helper for privileged operations, which passes the proxy's port 53
+  sockets back over `SCM_RIGHTS` so the GUI itself never runs as root
+* **Packaging**: NSIS and MSI on Windows; `.deb` and `.rpm` on Linux, each carrying the
+  privileged helper and the polkit policy
 * **Proxy Mode**: Runs a local DNS proxy on `127.0.0.2:53` and `[::1]:53`, UDP and TCP,
   forwarding queries to the selected encrypted DNS server (DoH/DoT/DoQ/DoH3)
-* **Logs**: `%TEMP%\better-dns-jumper\better-dns-jumper.log`, 5 MB per file, 3 kept
+* **Logs**: `%TEMP%\better-dns-jumper\better-dns-jumper.log` on Windows,
+  `/tmp/better-dns-jumper/better-dns-jumper.log` on Linux. 5 MB per file, 3 kept
 
 Project structure:
 
 ```
-src/             # React frontend
-src-tauri/       # Rust backend
+src/                              # React frontend
+src-tauri/src/platform/           # OS-specific code, behind one API
+src-tauri/src/platform/windows/   # Win32 IP Helper, SetupAPI, WMI fallback
+src-tauri/src/platform/linux/     # sysfs, netlink, resolver backends, privileged helper
+src-tauri/src/helper.rs           # the Linux privileged helper binary
+packaging/linux/                  # polkit policy
 ```
 
 ## Roadmap
@@ -168,9 +248,11 @@ src-tauri/       # Rust backend
 - [x] DNS rules for blocking/redirecting traffic
 - [x] Server latency testing across all protocols
 - [x] Reduce WMI usage
+- [x] Linux support
 - [ ] CLI support
 - [ ] Multi-language support
 - [ ] Syncable DNS profiles
+- [ ] macOS support
 
 ## Contributing
 

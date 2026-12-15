@@ -4,7 +4,7 @@
 //!
 //! - **`SetInterfaceDnsSettings`** (IP Helper) on Windows 10 build 18362 (1903) and
 //!   later. This is the only one that can configure the IPv6 name servers, so it is the
-//!   only one that can close the IPv6 DNS leak. See WMI_MIGRATION_PLAN.md section 1.1.
+//!   only one that can close the IPv6 DNS leak.
 //! - **`Win32_NetworkAdapterConfiguration.SetDNSServerSearchOrder`** (WMI) everywhere
 //!   else. IPv4-only, which is exactly why the migration happened — but it is what
 //!   Windows 10 builds before 1903 have, including LTSC 2019 (1809).
@@ -27,7 +27,7 @@
 //! There is deliberately no `GetInterfaceDnsSettings` wrapper here. Its documentation
 //! states the `Flags` field "must be empty" on input, so it offers no way to select an
 //! address family for reading. Reads go through `GetAdaptersAddresses` instead (see
-//! `crate::win::interface_dns_servers`), which returns both families in one call and
+//! `crate::platform::interface_dns_servers`), which returns both families in one call and
 //! works back to Windows XP.
 
 use std::mem::MaybeUninit;
@@ -44,23 +44,16 @@ use windows::Win32::NetworkManagement::Ndis::NET_LUID_LH;
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 
 use crate::error::{AppError, AppResult};
+use crate::platform::types::Family;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Family {
-    V4,
-    V6,
-}
-
-impl Family {
-    /// `DNS_SETTING_NAMESERVER` (0x0002) selects the *NameServer* member; adding
-    /// `DNS_SETTING_IPV6` (0x0001) applies it to the IPv6 stack instead of the IPv4
-    /// one. `SetInterfaceDnsSettings` ignores any member whose flag bit is not set,
-    /// so a wrong value here makes the whole call a silent no-op.
-    fn flags(self) -> u64 {
-        match self {
-            Family::V4 => DNS_SETTING_NAMESERVER as u64,
-            Family::V6 => (DNS_SETTING_NAMESERVER | DNS_SETTING_IPV6) as u64,
-        }
+/// `DNS_SETTING_NAMESERVER` (0x0002) selects the *NameServer* member; adding
+/// `DNS_SETTING_IPV6` (0x0001) applies it to the IPv6 stack instead of the IPv4 one.
+/// `SetInterfaceDnsSettings` ignores any member whose flag bit is not set, so a wrong
+/// value here makes the whole call a silent no-op.
+fn family_flags(family: Family) -> u64 {
+    match family {
+        Family::V4 => DNS_SETTING_NAMESERVER as u64,
+        Family::V6 => (DNS_SETTING_NAMESERVER | DNS_SETTING_IPV6) as u64,
     }
 }
 
@@ -199,7 +192,7 @@ fn set_via_ip_helper(
     unsafe {
         let settings = DNS_INTERFACE_SETTINGS {
             Version: DNS_INTERFACE_SETTINGS_VERSION1,
-            Flags: family.flags(),
+            Flags: family_flags(family),
             Domain: PWSTR::null(),
             NameServer: name_server,
             SearchList: PWSTR::null(),

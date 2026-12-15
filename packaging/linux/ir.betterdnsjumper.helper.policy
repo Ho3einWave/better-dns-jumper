@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+
+<!--
+  Lets Better DNS Jumper ask for administrator rights the way the desktop expects, rather
+  than requiring the whole application to be launched with sudo.
+
+  Only the helper is covered, and the helper performs a fixed set of operations: configure
+  DNS, bring a link up or down, and bind the DNS proxy's port 53 sockets. It takes no
+  command or path from the caller. See src-tauri/src/helper.rs.
+
+  auth_admin_keep on an active local session means the user authenticates once and is not
+  asked again for a few minutes, which matches how a single UAC prompt covers a Windows
+  session.
+-->
+<policyconfig>
+  <vendor>Better DNS Jumper</vendor>
+  <vendor_url>https://github.com/Ho3einWave/better-dns-jumper</vendor_url>
+
+  <action id="ir.betterdnsjumper.helper">
+    <description>Change DNS settings</description>
+    <description xml:lang="fa">تغییر تنظیمات DNS</description>
+    <message>Authentication is required to change this computer's DNS settings.</message>
+    <message xml:lang="fa">برای تغییر تنظیمات DNS این رایانه احراز هویت لازم است.</message>
+    <icon_name>network-wired</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/better-dns-jumper-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">true</annotate>
+  </action>
+</policyconfig>

@@ -3,9 +3,10 @@ import Titlebar from "../components/Titlebar";
 import Navigation from "../components/Navigation";
 import Updater from "../components/Updater";
 import { useNetworkChangeEvents } from "../hooks/useNetworkChangeEvents";
+import PlatformNotice from "../components/PlatformNotice";
 
 const DefaultLayout = () => {
-    // Refresh network state the moment Windows reports a change, rather than on a timer.
+    // Refresh network state the moment the OS reports a change, rather than on a timer.
     useNetworkChangeEvents();
 
     return (
@@ -14,6 +15,7 @@ const DefaultLayout = () => {
             <div className="w-full h-full pt-8 flex flex-col">
                 <Outlet />
             </div>
+            <PlatformNotice />
             <Navigation />
             <Updater />
         </div>
