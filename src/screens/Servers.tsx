@@ -11,15 +11,16 @@ import { PROTOCOLS, type SERVER } from "../types";
 import { useTestServer, type ServerTestResult } from "../hooks/useDns";
 import { useBootstrapResolverKey } from "../stores/tauriSettingStore";
 import { getBootstrapParams } from "../utils/bootstrap";
+import { useTranslation } from "react-i18next";
 
 const Servers = () => {
+    const { t } = useTranslation();
     const {
         load,
         servers,
         addServer,
         removeServer,
         updateServer,
-        resetServers,
     } = useServerStore();
     const { data: bootstrapResolverKey } = useBootstrapResolverKey();
 
@@ -28,7 +29,6 @@ const Servers = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState<"add" | "edit">("add");
     const [editingServer, setEditingServer] = useState<SERVER | null>(null);
-    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const [deletingServerKey, setDeletingServerKey] = useState<string | null>(
         null
     );
@@ -132,17 +132,6 @@ const Servers = () => {
         });
     }, [activeTab, servers]);
 
-    const handleResetServers = () => {
-        setIsConfirmModalOpen(true);
-    };
-
-    const handleConfirmReset = async () => {
-        await resetServers();
-        load();
-        setTestResults(new Map());
-        setIsConfirmModalOpen(false);
-    };
-
     const handleRequestDelete = (key: string) => {
         setDeletingServerKey(key);
     };
@@ -187,8 +176,8 @@ const Servers = () => {
     };
 
     const deletingServerName = deletingServerKey
-        ? servers.find((s) => s.key === deletingServerKey)?.name ?? "this server"
-        : "this server";
+        ? servers.find((s) => s.key === deletingServerKey)?.name ?? t("tooltips.this_server")
+        : t("tooltips.this_server");
 
     return (
         <div className="flex flex-col items-center justify-center h-full">
@@ -207,9 +196,12 @@ const Servers = () => {
                             tabList: "gap-3",
                         }}
                     >
-                        <Tab key="all" title="All" />
+                        <Tab key="all" title={t("tabs.all")} />
                         {PROTOCOLS.map((protocol) => (
-                            <Tab key={protocol.key} title={protocol.name} />
+                            <Tab
+                                key={protocol.key}
+                                title={t(`protocols.${protocol.key}.name`)}
+                            />
                         ))}
                     </Tabs>
                 </div>
@@ -219,7 +211,7 @@ const Servers = () => {
                     <Input
                         size="sm"
                         isClearable
-                        placeholder="Search servers..."
+                        placeholder={t("tooltips.search_servers")}
                         value={searchQuery}
                         onValueChange={setSearchQuery}
                         className="flex-1"
@@ -229,19 +221,11 @@ const Servers = () => {
                     />
                     <Button
                         size="sm"
-                        color="default"
-                        variant="flat"
-                        onPress={handleResetServers}
-                    >
-                        Restore Defaults
-                    </Button>
-                    <Button
-                        size="sm"
                         color="primary"
                         variant="flat"
                         onPress={handleOpenAddModal}
                     >
-                        + Add
+                        + {t("tooltips.add")}
                     </Button>
                 </div>
 
@@ -249,7 +233,7 @@ const Servers = () => {
                 <div className="overflow-y-auto px-3 pb-3 flex flex-col gap-2 flex-1">
                     {filteredServers.length === 0 ? (
                         <div className="flex items-center justify-center flex-1 text-zinc-500 text-sm">
-                            No servers found
+                            {t("tooltips.no_servers")}
                         </div>
                     ) : (
                         filteredServers.map((server) => (
@@ -279,24 +263,13 @@ const Servers = () => {
             />
 
             <ConfirmModal
-                isOpen={isConfirmModalOpen}
-                onClose={() => setIsConfirmModalOpen(false)}
-                onConfirm={handleConfirmReset}
-                title="Restore Default Servers?"
-                message="This will replace all your custom servers with the default server list. This action cannot be undone."
-                confirmText="Restore"
-                cancelText="Cancel"
-                confirmColor="danger"
-            />
-
-            <ConfirmModal
                 isOpen={!!deletingServerKey}
                 onClose={() => setDeletingServerKey(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Server?"
-                message={`Are you sure you want to delete "${deletingServerName}"? This action cannot be undone.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={t("tooltips.delete_server_title")}
+                message={t("tooltips.delete_server_msg", { name: deletingServerName })}
+                confirmText={t("tooltips.delete")}
+                cancelText={t("tooltips.cancel")}
                 confirmColor="danger"
             />
         </div>
