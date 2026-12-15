@@ -10,6 +10,7 @@ import {
     useSaveDnsRule,
     useDeleteDnsRule,
     useToggleDnsRule,
+    useResetDnsRules,
 } from "../hooks/useDnsRules";
 import DnsRuleModal from "../components/DnsRuleModal";
 import ConfirmModal from "../components/ConfirmModal";
@@ -32,6 +33,7 @@ const DnsActivity = () => {
     const saveDnsRule = useSaveDnsRule();
     const deleteDnsRule = useDeleteDnsRule();
     const toggleDnsRule = useToggleDnsRule();
+    const resetDnsRules = useResetDnsRules();
 
     const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
     const [ruleModalMode, setRuleModalMode] = useState<"add" | "edit">("add");
@@ -39,6 +41,7 @@ const DnsActivity = () => {
 
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [deletingRuleId, setDeletingRuleId] = useState<string | null>(null);
+    const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
     const handleSearchChange = (value: string) => {
         setSearchFilter(value);
@@ -76,6 +79,11 @@ const DnsActivity = () => {
         }
         setIsDeleteModalOpen(false);
         setDeletingRuleId(null);
+    };
+
+    const handleConfirmReset = async () => {
+        await resetDnsRules.mutateAsync();
+        setIsResetModalOpen(false);
     };
 
     const handleToggleRule = async (id: string) => {
@@ -270,6 +278,14 @@ const DnsActivity = () => {
                                     <Button
                                         size="sm"
                                         variant="flat"
+                                        color="default"
+                                        onPress={() => setIsResetModalOpen(true)}
+                                    >
+                                        {t("tooltips.restore_defaults")}
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="flat"
                                         onPress={handleImportRules}
                                     >
                                         {t("tooltips.import")}
@@ -390,6 +406,17 @@ const DnsActivity = () => {
                 confirmText={t("tooltips.delete")}
                 cancelText={t("tooltips.cancel")}
                 confirmColor="danger"
+            />
+
+            <ConfirmModal
+                isOpen={isResetModalOpen}
+                onClose={() => setIsResetModalOpen(false)}
+                onConfirm={handleConfirmReset}
+                title={t("tooltips.restore_rules_title")}
+                message={t("tooltips.restore_rules_msg")}
+                confirmText={t("tooltips.restore")}
+                cancelText={t("tooltips.cancel")}
+                confirmColor="primary"
             />
         </div>
     );
