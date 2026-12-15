@@ -40,7 +40,7 @@ const BootstrapResolver = () => {
                 </p>
             </div>
             <Select
-                aria-label="Bootstrap Resolver"
+                aria-label={t("tooltips.bootstrap_resolver")}
                 isDisabled={isLoading || isSaving}
                 size="sm"
                 selectedKeys={

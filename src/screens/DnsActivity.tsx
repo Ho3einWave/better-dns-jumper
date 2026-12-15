@@ -157,7 +157,7 @@ const DnsActivity = () => {
         <div className="flex flex-col items-center justify-center h-full">
             <div className="absolute left-20 inner-container-size bg-zinc-900/50 rounded-2xl flex flex-col overflow-hidden">
                 <Tabs
-                    aria-label="DNS Activity Tabs"
+                    aria-label={t("other.dns_activity_tabs")}
                     size="sm"
                     color="primary"
                     variant="underlined"

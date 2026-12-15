@@ -360,7 +360,7 @@ const Main = () => {
             </div>
             <div className="min-w-82 flex flex-col gap-2">
                 <Select
-                    aria-label="Interface"
+                    aria-label={t("other.interface")}
                     aria-labelledby="Interface"
                     items={[
                         {

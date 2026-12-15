@@ -162,7 +162,7 @@ const Logs = () => {
                                     size="sm"
                                     isSelected={isLive}
                                     onValueChange={setIsLive}
-                                    aria-label="Live log updates"
+                                    aria-label={t("tooltips.live_updates")}
                                 />
                             </div>
                         </Tooltip>

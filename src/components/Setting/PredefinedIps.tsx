@@ -6,8 +6,10 @@ import {
     type PredefinedIp,
 } from "../../stores/tauriPredefinedIpsStore";
 import { isValidIP } from "../../utils/ipValidation";
+import { useTranslation } from "react-i18next";
 
 const PredefinedIps = () => {
+    const { t } = useTranslation();
     const { ips, isLoading, save, isSaving } = usePredefinedIps();
     const [newLabel, setNewLabel] = useState("");
     const [newIp, setNewIp] = useState("");
@@ -17,15 +19,15 @@ const PredefinedIps = () => {
         const label = newLabel.trim();
         const ip = newIp.trim();
         if (!label) {
-            setError("Label is required");
+            setError(t("validation.label_required"));
             return;
         }
         if (!isValidIP(ip)) {
-            setError("Must be a valid IPv4 or IPv6 address");
+            setError(t("validation.bootstrap_invalid"));
             return;
         }
         if (ips.some((p) => p.ip === ip)) {
-            setError("This IP already exists");
+            setError(t("validation.ip_exists"));
             return;
         }
         save([...ips, { label, ip }]);
@@ -41,9 +43,11 @@ const PredefinedIps = () => {
     return (
         <div className="flex flex-col gap-2">
             <div>
-                <span className="text-sm font-medium">Predefined IPs</span>
+                <span className="text-sm font-medium">
+                    {t("other.predefined_ips")}
+                </span>
                 <p className="text-xs text-zinc-400">
-                    Quick-select IPs when creating DNS rules.
+                    {t("other.predefined_ips_desc")}
                 </p>
             </div>
             <div className="flex flex-col gap-1">
@@ -65,7 +69,7 @@ const PredefinedIps = () => {
                             onPress={() => handleRemove(item.ip)}
                             isDisabled={isLoading || isSaving}
                         >
-                            Remove
+                            {t("other.remove")}
                         </Button>
                     </div>
                 ))}
@@ -73,25 +77,25 @@ const PredefinedIps = () => {
             <div className="flex items-end gap-2">
                 <Input
                     size="sm"
-                    label="Label"
+                    label={t("other.label")}
                     value={newLabel}
                     onValueChange={(v) => {
                         setNewLabel(v);
                         setError("");
                     }}
-                    placeholder="e.g. SNI Proxy"
+                    placeholder={t("placeholders.predefined_label_placeholder")}
                     className="flex-1"
                     isDisabled={isLoading || isSaving}
                 />
                 <Input
                     size="sm"
-                    label="IP Address"
+                    label={t("other.ip_address")}
                     value={newIp}
                     onValueChange={(v) => {
                         setNewIp(v);
                         setError("");
                     }}
-                    placeholder="e.g. 10.0.0.1"
+                    placeholder={t("placeholders.predefined_ip_placeholder")}
                     className="flex-1"
                     isDisabled={isLoading || isSaving}
                 />
@@ -102,7 +106,7 @@ const PredefinedIps = () => {
                     onPress={handleAdd}
                     isDisabled={isLoading || isSaving}
                 >
-                    Add
+                    {t("other.add")}
                 </Button>
             </div>
             {error && (
