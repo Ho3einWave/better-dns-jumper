@@ -14,17 +14,27 @@ import { Chip } from "@heroui/chip";
 import type { DnsRule } from "../types";
 import { usePredefinedIps } from "../stores/tauriPredefinedIpsStore";
 import { isValidIPv4, isValidIPv6 } from "../utils/ipValidation";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 
 // A rules answer IPv4 addresses, AAAA rules IPv6 — the backend builds the
 // synthetic record from whichever family the record type asks for.
-const responseErrorFor = (value: string, recordType: string): string => {
+const responseErrorFor = (
+    value: string,
+    recordType: string,
+    t: TFunction
+): string => {
     if (!value.trim()) {
         return "";
     }
     if (recordType === "AAAA") {
-        return isValidIPv6(value) ? "" : "Must be a valid IPv6 address";
+        return isValidIPv6(value)
+            ? ""
+            : t("validation.response_ipv6_invalid");
     }
-    return isValidIPv4(value) ? "" : "Must be a valid IPv4 address";
+    return isValidIPv4(value)
+        ? ""
+        : t("validation.response_ipv4_invalid");
 };
 
 const isValidDomainPattern = (domain: string): boolean => {
@@ -63,6 +73,7 @@ const DnsRuleModal = ({
     const [domainError, setDomainError] = useState("");
     const [responseError, setResponseError] = useState("");
 
+    const { t } = useTranslation();
     const { ips: predefinedIps } = usePredefinedIps();
 
     useEffect(() => {
@@ -95,7 +106,7 @@ const DnsRuleModal = ({
     const handleDomainChange = (value: string) => {
         setDomain(value);
         if (value.trim() && !isValidDomainPattern(value)) {
-            setDomainError("Must be a valid domain or wildcard pattern (e.g. *.example.com)");
+            setDomainError(t("validation.domain_invalid"));
         } else {
             setDomainError("");
         }
@@ -103,23 +114,23 @@ const DnsRuleModal = ({
 
     const handleResponseChange = (value: string) => {
         setResponse(value);
-        setResponseError(responseErrorFor(value, recordType));
+        setResponseError(responseErrorFor(value, recordType, t));
     };
 
     const handleSave = async () => {
         if (!domain.trim()) {
-            setDomainError("Domain is required");
+            setDomainError(t("validation.domain_required"));
             return;
         }
         if (!isValidDomainPattern(domain)) {
-            setDomainError("Must be a valid domain or wildcard pattern (e.g. *.example.com)");
+            setDomainError(t("validation.domain_invalid"));
             return;
         }
         if (!response.trim()) {
-            setResponseError("Response IP is required");
+            setResponseError(t("validation.response_required"));
             return;
         }
-        const responseError = responseErrorFor(response, recordType);
+        const responseError = responseErrorFor(response, recordType, t);
         if (responseError) {
             setResponseError(responseError);
             return;
@@ -150,18 +161,18 @@ const DnsRuleModal = ({
         >
             <ModalContent>
                 <ModalHeader>
-                    {mode === "add" ? "Add DNS Rule" : "Edit DNS Rule"}
+                    {mode === "add" ? t("tooltips.add_rule") : t("tooltips.edit")}
                 </ModalHeader>
                 <ModalBody>
                     <div className="flex flex-col gap-3">
                         <Input
                             radius="lg"
-                            label="Domain"
+                            label={t("tooltips.domain")}
                             value={domain}
                             onValueChange={handleDomainChange}
                             size="sm"
-                            placeholder="example.com or *.ads.example.com"
-                            description="Exact domain or wildcard pattern"
+                            placeholder={t("placeholders.domain_placeholder")}
+                            description={t("descriptions.domain_desc")}
                             isInvalid={!!domainError}
                             errorMessage={domainError}
                         />
@@ -177,7 +188,7 @@ const DnsRuleModal = ({
                                         onClick={() => {
                                             setResponse(p.ip);
                                             setResponseError(
-                                                responseErrorFor(p.ip, recordType)
+                                                responseErrorFor(p.ip, recordType, t)
                                             );
                                         }}
                                     >
@@ -189,28 +200,28 @@ const DnsRuleModal = ({
                         <div className="flex gap-2">
                             <Input
                                 radius="lg"
-                                label="Response IP"
+                                label={t("tooltips.response_ip")}
                                 value={response}
                                 onValueChange={handleResponseChange}
                                 size="sm"
-                                placeholder="0.0.0.0"
+                                placeholder={t("placeholders.response_ip_placeholder")}
                                 description={
                                     recordType === "AAAA"
-                                        ? "IPv6 address to return"
-                                        : "IPv4 address to return"
+                                        ? t("descriptions.response_ip_desc_v6")
+                                        : t("descriptions.response_ip_desc")
                                 }
                                 isInvalid={!!responseError}
                                 errorMessage={responseError}
                             />
                             <Select
-                                label="Record Type"
+                                label={t("tooltips.record_type")}
                                 radius="lg"
                                 selectedKeys={[recordType]}
                                 onSelectionChange={(keys) => {
                                     const selected = Array.from(keys)[0] as string;
                                     setRecordType(selected);
                                     setResponseError(
-                                        responseErrorFor(response, selected)
+                                        responseErrorFor(response, selected, t)
                                     );
                                 }}
                                 size="sm"
@@ -227,7 +238,7 @@ const DnsRuleModal = ({
                                 onValueChange={setEnabled}
                             />
                             <span className="text-sm">
-                                {enabled ? "Enabled" : "Disabled"}
+                                {enabled ? t("other.enabled") : t("other.disabled")}
                             </span>
                         </div>
                     </div>
