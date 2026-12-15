@@ -17,6 +17,8 @@ import ConfirmModal from "../components/ConfirmModal";
 import PredefinedIps from "../components/Setting/PredefinedIps";
 import type { DnsQueryLog, DnsRule } from "../types";
 import { useTranslation } from "react-i18next";
+import { addToast } from "@heroui/toast";
+import { errorMessage } from "../utils/errorMessage";
 
 const DnsActivity = () => {
     const { t } = useTranslation();
@@ -82,8 +84,17 @@ const DnsActivity = () => {
     };
 
     const handleConfirmReset = async () => {
-        await resetDnsRules.mutateAsync();
-        setIsResetModalOpen(false);
+        try {
+            await resetDnsRules.mutateAsync();
+            setIsResetModalOpen(false);
+        } catch (error) {
+            addToast({
+                title: t("tooltips.restore_failed"),
+                description: errorMessage(error),
+                color: "danger",
+                timeout: 8000,
+            });
+        }
     };
 
     const handleToggleRule = async (id: string) => {
@@ -416,7 +427,7 @@ const DnsActivity = () => {
                 message={t("tooltips.restore_rules_msg")}
                 confirmText={t("other.restore")}
                 cancelText={t("tooltips.cancel")}
-                confirmColor="primary"
+                confirmColor="danger"
             />
         </div>
     );
