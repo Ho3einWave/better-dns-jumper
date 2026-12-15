@@ -17,37 +17,37 @@ const TABS = [
         key: "main",
         icon: <DNSServer className="text-xl" />,
         path: "/",
-        tooltipKey: "dns_tab",
+        tooltipKey: "tooltips.dns_tab",
     },
     {
         key: "servers",
         icon: <Server className="text-xl" />,
         path: "/servers",
-        tooltipKey: "servers_tab",
+        tooltipKey: "tooltips.servers_tab",
     },
     {
         key: "network-interfaces",
         icon: <Lan className="text-xl" />,
         path: "/network-interfaces",
-        tooltipKey: "network_interfaces_tab",
+        tooltipKey: "tooltips.network_interfaces_tab",
     },
     {
         key: "dns-activity",
         icon: <Activity className="text-xl" />,
         path: "/dns-activity",
-        tooltipKey: "dns_activity_tab",
+        tooltipKey: "tooltips.dns_activity_tab",
     },
     {
         key: "logs",
         icon: <Logs className="text-xl" />,
         path: "/logs",
-        tooltipKey: "logs_tab",
+        tooltipKey: "tooltips.logs_tab",
     },
     {
         key: "settings",
         icon: <Setting className="text-xl" />,
         path: "/settings",
-        tooltipKey: "settings_tab",
+        tooltipKey: "tooltips.settings_tab",
     },
 ] as const;
 
@@ -85,8 +85,8 @@ const Navigation = () => {
     return (
         <div className="flex justify-center fixed top-1/2 left-4 -translate-y-1/2">
             <Tabs
-                aria-label="Better DNS Jumper Tabs"
-                aria-labelledby="Better DNS Jumper Tabs"
+                aria-label={t("other.app_tabs")}
+                aria-labelledby={t("other.app_tabs")}
                 size="sm"
                 color="primary"
                 radius="lg"

@@ -250,12 +250,12 @@ const Main = () => {
         try {
             await navigator.clipboard.writeText(text);
             addToast({
-                title: "Copied to clipboard",
+                title: t("tooltips.copied"),
                 color: "success",
             });
         } catch (error) {
             addToast({
-                title: "Failed to copy",
+                title: t("tooltips.copy_failed"),
                 description: errorMessage(error),
                 color: "danger",
             });
@@ -360,7 +360,7 @@ const Main = () => {
             </div>
             <div className="min-w-82 flex flex-col gap-2">
                 <Select
-                    aria-label="Interface"
+                    aria-label={t("other.interface")}
                     aria-labelledby="Interface"
                     items={[
                         {

@@ -21,6 +21,7 @@ const Servers = () => {
         addServer,
         removeServer,
         updateServer,
+        resetServers,
     } = useServerStore();
     const { data: bootstrapResolverKey } = useBootstrapResolverKey();
 
@@ -32,6 +33,7 @@ const Servers = () => {
     const [deletingServerKey, setDeletingServerKey] = useState<string | null>(
         null
     );
+    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const [testResults, setTestResults] = useState<
         Map<string, ServerTestResult | "testing" | null>
     >(new Map());
@@ -132,6 +134,17 @@ const Servers = () => {
         });
     }, [activeTab, servers]);
 
+    const handleResetServers = () => {
+        setIsConfirmModalOpen(true);
+    };
+
+    const handleConfirmReset = async () => {
+        await resetServers();
+        load();
+        setTestResults(new Map());
+        setIsConfirmModalOpen(false);
+    };
+
     const handleRequestDelete = (key: string) => {
         setDeletingServerKey(key);
     };
@@ -221,6 +234,14 @@ const Servers = () => {
                     />
                     <Button
                         size="sm"
+                        color="default"
+                        variant="flat"
+                        onPress={handleResetServers}
+                    >
+                        {t("other.restore_defaults")}
+                    </Button>
+                    <Button
+                        size="sm"
                         color="primary"
                         variant="flat"
                         onPress={handleOpenAddModal}
@@ -260,6 +281,17 @@ const Servers = () => {
                 server={editingServer}
                 mode={modalMode}
                 existingKeys={servers.map((s) => s.key)}
+            />
+
+            <ConfirmModal
+                isOpen={isConfirmModalOpen}
+                onClose={() => setIsConfirmModalOpen(false)}
+                onConfirm={handleConfirmReset}
+                title={t("other.restore_servers_title")}
+                message={t("other.restore_servers_message")}
+                confirmText={t("other.restore")}
+                cancelText={t("tooltips.cancel")}
+                confirmColor="danger"
             />
 
             <ConfirmModal
