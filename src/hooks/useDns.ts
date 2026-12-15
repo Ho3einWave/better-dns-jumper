@@ -83,6 +83,10 @@ export const useTestServer = (
             domain: string;
             bootstrap_ip?: string;
             bootstrap_resolver?: BootstrapResolverInfo;
+            // Caller-chosen domain to actually query (e.g. per-app benchmark
+            // domains). When set it wins over the configured test domain;
+            // existing screens don't set it and keep the settings behavior.
+            explicit_domain?: string;
         }
     >
 ) => {
@@ -92,11 +96,16 @@ export const useTestServer = (
             domain: string;
             bootstrap_ip?: string;
             bootstrap_resolver?: BootstrapResolverInfo;
+            explicit_domain?: string;
         }) => {
-            const testDomain = await loadTestDomain();
+            const { explicit_domain, ...rest } = params;
+            const configuredDomain = await loadTestDomain();
             return invoke<ServerTestResult>("test_server", {
-                ...params,
-                domain: testDomain || DEFAULT_SETTING.test_domain,
+                ...rest,
+                domain:
+                    explicit_domain ||
+                    configuredDomain ||
+                    DEFAULT_SETTING.test_domain,
             });
         },
         ...params,
