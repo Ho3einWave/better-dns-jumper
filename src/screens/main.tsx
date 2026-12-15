@@ -250,12 +250,12 @@ const Main = () => {
         try {
             await navigator.clipboard.writeText(text);
             addToast({
-                title: "Copied to clipboard",
+                title: t("tooltips.copied"),
                 color: "success",
             });
         } catch (error) {
             addToast({
-                title: "Failed to copy",
+                title: t("tooltips.copy_failed"),
                 description: errorMessage(error),
                 color: "danger",
             });

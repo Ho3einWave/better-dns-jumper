@@ -1,11 +1,5 @@
 {
     "nav": {
-        "dns": "DNS",
-        "servers": "Sunucular",
-        "networkInterfaces": "Ağ Arayüzleri",
-        "dnsActivity": "DNS Etkinliği",
-        "logs": "Uygulama Kayıtları",
-        "settings": "Ayarlar",
         "updateAvailable": "Güncelleme Mevcut"
     },
     "tabs": {
@@ -151,10 +145,6 @@
         "inactive": "Pasif"
     },
     "placeholders": {
-        "search_servers": "Sunucu ara...",
-        "search_domains": "Alan adları ara...",
-        "search_logs": "Mesaj ve hedefleri ara...",
-        "search_interfaces": "Ad, açıklama veya IP ara",
         "add_server_name": "örn. Google DNS",
         "hostname_placeholder": "dns.google veya 8.8.8.8",
         "port_placeholder": "853",
@@ -193,7 +183,6 @@
         "bootstrap_invalid": "Geçerli bir IPv4 veya IPv6 adresi olmalı",
         "domain_invalid": "Geçerli bir alan adı veya örüntü deseni olmalı (örn. *.example.com)",
         "domain_required": "Alan adı gerekli",
-        "response_invalid": "Geçerli bir IPv4 adresi olmalı",
         "response_ipv4_invalid": "Geçerli bir IPv4 adresi olmalı",
         "response_ipv6_invalid": "Geçerli bir IPv6 adresi olmalı",
         "response_required": "Yanıt IP'si gerekli"
@@ -221,6 +210,10 @@
         "dns_rules": "DNS Kuralları",
         "predefined_ips_tab": "Önceden Tanımlı IP'ler",
         "add_rule": "Kural Ekle",
-        "change_interface_state": "Ağ bağdaştırıcısı durumu değiştiriliyor..."
+        "change_interface_state": "Ağ bağdaştırıcısı durumu değiştiriliyor...",
+        "restore_defaults": "Varsayılanları Geri Yükle",
+        "restore_servers_title": "Varsayılan Sunucular Geri Yüklensin mi?",
+        "restore_servers_message": "Tüm özel sunucularınız varsayılan sunucu listesiyle değiştirilecek. Bu işlem geri alınamaz.",
+        "restore": "Geri Yükle"
     }
 }
