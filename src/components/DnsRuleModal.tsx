@@ -161,7 +161,7 @@ const DnsRuleModal = ({
         >
             <ModalContent>
                 <ModalHeader>
-                    {mode === "add" ? t("tooltips.add_rule") : t("tooltips.edit")}
+                    {mode === "add" ? t("other.add_dns_rule") : t("tooltips.edit")}
                 </ModalHeader>
                 <ModalBody>
                     <div className="flex flex-col gap-3">

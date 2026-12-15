@@ -10,12 +10,15 @@ import {
     useSaveDnsRule,
     useDeleteDnsRule,
     useToggleDnsRule,
+    useResetDnsRules,
 } from "../hooks/useDnsRules";
 import DnsRuleModal from "../components/DnsRuleModal";
 import ConfirmModal from "../components/ConfirmModal";
 import PredefinedIps from "../components/Setting/PredefinedIps";
 import type { DnsQueryLog, DnsRule } from "../types";
 import { useTranslation } from "react-i18next";
+import { addToast } from "@heroui/toast";
+import { errorMessage } from "../utils/errorMessage";
 
 const DnsActivity = () => {
     const { t } = useTranslation();
@@ -32,6 +35,7 @@ const DnsActivity = () => {
     const saveDnsRule = useSaveDnsRule();
     const deleteDnsRule = useDeleteDnsRule();
     const toggleDnsRule = useToggleDnsRule();
+    const resetDnsRules = useResetDnsRules();
 
     const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
     const [ruleModalMode, setRuleModalMode] = useState<"add" | "edit">("add");
@@ -39,6 +43,7 @@ const DnsActivity = () => {
 
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [deletingRuleId, setDeletingRuleId] = useState<string | null>(null);
+    const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
     const handleSearchChange = (value: string) => {
         setSearchFilter(value);
@@ -76,6 +81,20 @@ const DnsActivity = () => {
         }
         setIsDeleteModalOpen(false);
         setDeletingRuleId(null);
+    };
+
+    const handleConfirmReset = async () => {
+        try {
+            await resetDnsRules.mutateAsync();
+            setIsResetModalOpen(false);
+        } catch (error) {
+            addToast({
+                title: t("tooltips.restore_failed"),
+                description: errorMessage(error),
+                color: "danger",
+                timeout: 8000,
+            });
+        }
     };
 
     const handleToggleRule = async (id: string) => {
@@ -270,9 +289,17 @@ const DnsActivity = () => {
                                     <Button
                                         size="sm"
                                         variant="flat"
+                                        color="default"
+                                        onPress={() => setIsResetModalOpen(true)}
+                                    >
+                                        {t("other.restore_defaults")}
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="flat"
                                         onPress={handleImportRules}
                                     >
-                                        {t("tooltips.import")}
+                                        {t("other.import")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -280,7 +307,7 @@ const DnsActivity = () => {
                                         onPress={handleExportRules}
                                         isDisabled={rules.length === 0}
                                     >
-                                        {t("tooltips.export")}
+                                        {t("other.export")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -288,7 +315,7 @@ const DnsActivity = () => {
                                         variant="flat"
                                         onPress={handleAddRule}
                                     >
-                                        {t("tooltips.add_rule")}
+                                        {t("other.add_rule")}
                                     </Button>
                                 </div>
                             </div>
@@ -388,6 +415,17 @@ const DnsActivity = () => {
                 title={t("tooltips.delete_rule_title")}
                 message={t("tooltips.delete_rule_msg")}
                 confirmText={t("tooltips.delete")}
+                cancelText={t("tooltips.cancel")}
+                confirmColor="danger"
+            />
+
+            <ConfirmModal
+                isOpen={isResetModalOpen}
+                onClose={() => setIsResetModalOpen(false)}
+                onConfirm={handleConfirmReset}
+                title={t("tooltips.restore_rules_title")}
+                message={t("tooltips.restore_rules_msg")}
+                confirmText={t("other.restore")}
                 cancelText={t("tooltips.cancel")}
                 confirmColor="danger"
             />
