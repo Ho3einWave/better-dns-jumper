@@ -157,7 +157,8 @@ pub fn run() {
                         }
                     }
                     None => {
-                        // First launch: seed the built-in blocklist (all disabled —
+                        // No rules persisted yet (first launch, or rules never
+                        // used): seed the built-in blocklist (all disabled —
                         // nothing is blocked until the user toggles a rule on).
                         let defaults = crate::dns::dns_rules::default_rules();
                         info!(
