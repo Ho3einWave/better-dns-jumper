@@ -246,7 +246,7 @@ const Servers = () => {
                         variant="flat"
                         onPress={handleOpenAddModal}
                     >
-                        + {t("tooltips.add")}
+                        + {t("other.add")}
                     </Button>
                 </div>
 
